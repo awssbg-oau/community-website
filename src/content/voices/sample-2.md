@@ -1,6 +1,5 @@
 ---
-quote: "The credits session alone was worth it. I finally understood what I was paying for and what I was not."
-name: Sample member
-detail: 300L Electronic and Electrical Engineering
-sample: true
+quote: "Ever since I joined the community, I have been learning so much about Cloud. I used to think it was so complicated and overwhelming."
+name: Udeaja Confidence
+detail: 200 Level Education and Computer Science
 ---
