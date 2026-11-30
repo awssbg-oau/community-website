@@ -8,21 +8,21 @@
   --subtle: #5f6775;
   --border: #dde2ea;
   --border-strong: #b7bfcc;
-  --brand: #a85400;
-  --brand-hover: #7a3d00;
+  --brand: #0972d3;
+  --brand-hover: #065299;
   --on-brand: #ffffff;
-  --brand-soft: #fff2dc;
+  --brand-soft: #e8f3ff;
   --band: #141b25;
   --on-band: #ffffff;
-  --accent: #ff9900;
-  --accent-hover: #ec7211;
-  --on-accent: #0f141a;
-  --accent-soft: #fff2dc;
+  --accent: #0972d3;
+  --accent-hover: #065299;
+  --on-accent: #ffffff;
+  --accent-soft: #e8f3ff;
   --success: #00802f;
   --success-soft: #eafbef;
   --danger: #c20000;
   --danger-soft: #fff1f1;
-  --focus: #a85400;
+  --focus: #0972d3;
 
   --font-display: 'Bricolage Grotesque Variable', 'Onest Variable', system-ui, sans-serif;
   --font-sans: 'Onest Variable', system-ui, sans-serif;
@@ -76,17 +76,17 @@
     --subtle: #929cab;
     --border: #252e3b;
     --border-strong: #3a4556;
-    --brand: #ffb547;
-    --brand-hover: #ffcd80;
+    --brand: #539fe5;
+    --brand-hover: #74b4f0;
     --on-brand: #0c1016;
-    --brand-soft: #2b1d07;
+    --brand-soft: #0c223a;
     --band: #1b2330;
-    --accent-soft: #2b1d07;
+    --accent-soft: #0c223a;
     --success: #3ccf6a;
     --success-soft: #0b2414;
     --danger: #ff7a7a;
     --danger-soft: #2a1010;
-    --focus: #ffb547;
+    --focus: #539fe5;
   }
 }
 
@@ -100,17 +100,17 @@
   --subtle: #929cab;
   --border: #252e3b;
   --border-strong: #3a4556;
-  --brand: #ffb547;
-  --brand-hover: #ffcd80;
+  --brand: #539fe5;
+  --brand-hover: #74b4f0;
   --on-brand: #0c1016;
-  --brand-soft: #2b1d07;
+  --brand-soft: #0c223a;
   --band: #1b2330;
-  --accent-soft: #2b1d07;
+  --accent-soft: #0c223a;
   --success: #3ccf6a;
   --success-soft: #0b2414;
   --danger: #ff7a7a;
   --danger-soft: #2a1010;
-  --focus: #ffb547;
+  --focus: #539fe5;
 }
 
 .theme-header {
@@ -124,10 +124,10 @@
   --border: #3b4a5c;
   --border-strong: #6b7d92;
   --brand: #ffffff;
-  --brand-hover: #ffe0ad;
+  --brand-hover: #b8dcff;
   --on-brand: #232f3e;
   --brand-soft: #34445a;
-  --focus: #ffd28a;
+  --focus: #74b4f0;
   background: var(--background);
   color: var(--ink);
 }
