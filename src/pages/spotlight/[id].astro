@@ -5,6 +5,8 @@ import Button from '../../components/Button.astro';
 import Icon from '../../components/Icon.astro';
 import ShowcaseItem from '../../components/ShowcaseItem.astro';
 
+export const prerender = true;
+
 export async function getStaticPaths() {
   const items = await getCollection('showcase');
   return items.map((item) => ({ params: { id: item.id }, props: { item } }));
@@ -45,7 +47,7 @@ const others = (await getCollection('showcase'))
   .slice(0, 3);
 ---
 
-<Base title={title} description={summary ?? `${label} by ${by} · AWS Student Builder Group OAU`}>
+<Base title={title} description={summary ?? `${label} by ${by} · AWS Student Builder Group OAU`} noindex={sample}>
   <section class="top theme-header sbg-grid">
     <div class="page inner">
       <a class="back" href="/spotlight/"><Icon name="arrowLeft" size={16} /> All Spotlights</a>

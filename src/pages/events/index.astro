@@ -4,13 +4,15 @@ import Base from '../../layouts/Base.astro';
 import Button from '../../components/Button.astro';
 import EventRow from '../../components/EventRow.astro';
 import NextUp from '../../components/NextUp.astro';
+import MeetupStatus from '../../components/MeetupStatus.astro';
 import Notice from '../../components/Notice.astro';
 import SectionTitle from '../../components/SectionTitle.astro';
 import site from '../../data/site.json';
+import { getCommunityEvents } from '../../lib/community';
 import { splitEvents } from '../../lib/events';
 
 const now = new Date();
-const all = await getCollection('events');
+const { snapshot, events: all } = await getCommunityEvents();
 const { upcoming, past } = splitEvents(all, now);
 const [next, ...later] = upcoming;
 ---
@@ -24,6 +26,7 @@ const [next, ...later] = upcoming;
   </section>
 
   <div class="page content">
+    <MeetupStatus snapshot={snapshot} />
     <section class="block" aria-labelledby="upcoming-title">
       <SectionTitle title="Upcoming" id="upcoming-title" />
       {

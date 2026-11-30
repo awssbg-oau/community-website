@@ -1,0 +1,9 @@
+---
+import site from '../data/site.json';
+const { snapshot } = Astro.props;
+---
+{!snapshot.complete && <p class="source"><a href={site.links.meetup} target="_blank" rel="noopener noreferrer">See The Full Calendar</a></p>}
+<style>
+  .source { font-size: var(--text-small); }
+  a { color: var(--brand); }
+</style>

@@ -1,0 +1,157 @@
+{
+  "props": {
+    "pageProps": {
+      "event": {
+        "rsvps": {
+          "totalCount": 0
+        }
+      },
+      "__APOLLO_STATE__": {
+        "Group:38703003": {
+          "id": "38703003",
+          "urlname": "aws-sbg-at-obafemi-awolowo-university",
+          "stats": {
+            "__typename": "GroupStats",
+            "memberCounts": {
+              "__typename": "GroupMemberCounts",
+              "all": 169,
+              "leadership": 3,
+              "pending": 0
+            },
+            "eventRatings": {
+              "__typename": "GroupStatsEventRatings",
+              "average": 4.25,
+              "total": 8
+            }
+          },
+          "events({\"filter\":{\"status\":[\"DRAFT\"]},\"first\":1})": {
+            "__typename": "GroupEventConnection",
+            "totalCount": 0
+          },
+          "events({\"filter\":{\"status\":[\"ACTIVE\"]},\"first\":4,\"sort\":\"ASC\"})": {
+            "__typename": "GroupEventConnection",
+            "totalCount": 1,
+            "edges": [
+              {
+                "__typename": "EventEdge",
+                "node": {
+                  "__ref": "Event:317175152"
+                }
+              }
+            ]
+          },
+          "events({\"filter\":{\"status\":[\"PAST\"]},\"first\":4,\"sort\":\"DESC\"})": {
+            "__typename": "GroupEventConnection",
+            "totalCount": 3,
+            "edges": [
+              {
+                "__typename": "EventEdge",
+                "node": {
+                  "__ref": "Event:317549105"
+                }
+              },
+              {
+                "__typename": "EventEdge",
+                "node": {
+                  "__ref": "Event:317195016"
+                }
+              },
+              {
+                "__typename": "EventEdge",
+                "node": {
+                  "__ref": "Event:316994409"
+                }
+              }
+            ]
+          }
+        },
+        "Venue:28433453": {
+          "name": "\u1eccp\u1ecdl\u1ecd Innovation Hub, OAU"
+        },
+        "Event:317175152": {
+          "id": "317175152",
+          "title": "End-of-Year Hangout 2026 \ud83c\udf89",
+          "eventUrl": "https://www.meetup.com/aws-sbg-at-obafemi-awolowo-university/events/317175152/",
+          "group": {
+            "__ref": "Group:38703003"
+          },
+          "venue": {
+            "__ref": "Venue:28433453"
+          },
+          "dateTime": "2026-12-05T12:00:00+01:00",
+          "endTime": "2026-12-05T18:00:00+01:00",
+          "going": {
+            "__typename": "GoingRsvpConnection",
+            "totalCount": 30
+          },
+          "isOnline": false,
+          "status": "ACTIVE",
+          "maxTickets": 70
+        },
+        "Venue:26906060": {
+          "name": "Online event"
+        },
+        "Event:317549105": {
+          "id": "317549105",
+          "title": "Understanding Cloud: How It Shapes Every Field in Tech",
+          "eventUrl": "https://www.meetup.com/aws-sbg-at-obafemi-awolowo-university/events/317549105/",
+          "group": {
+            "__ref": "Group:38703003"
+          },
+          "venue": {
+            "__ref": "Venue:26906060"
+          },
+          "dateTime": "2026-11-28T16:00:00+01:00",
+          "endTime": "2026-11-28T18:00:00+01:00",
+          "going": {
+            "__typename": "GoingRsvpConnection",
+            "totalCount": 32
+          },
+          "isOnline": true,
+          "status": "PAST",
+          "maxTickets": 0
+        },
+        "Event:317195016": {
+          "id": "317195016",
+          "title": "AWS Builder Center 101: Accessing and Managing Your AWS Credits",
+          "eventUrl": "https://www.meetup.com/aws-sbg-at-obafemi-awolowo-university/events/317195016/",
+          "group": {
+            "__ref": "Group:38703003"
+          },
+          "venue": {
+            "__ref": "Venue:26906060"
+          },
+          "dateTime": "2026-10-31T19:00:00+01:00",
+          "endTime": "2026-10-31T20:00:00+01:00",
+          "going": {
+            "__typename": "GoingRsvpConnection",
+            "totalCount": 17
+          },
+          "isOnline": true,
+          "status": "PAST",
+          "maxTickets": 0
+        },
+        "Event:316994409": {
+          "id": "316994409",
+          "title": "INTRODUCING AWS SBG OAU",
+          "eventUrl": "https://www.meetup.com/aws-sbg-at-obafemi-awolowo-university/events/316994409/",
+          "group": {
+            "__ref": "Group:38703003"
+          },
+          "venue": {
+            "__ref": "Venue:26906060"
+          },
+          "dateTime": "2026-10-17T19:00:00+01:00",
+          "endTime": "2026-10-17T21:00:00+01:00",
+          "going": {
+            "__typename": "GoingRsvpConnection",
+            "totalCount": 38
+          },
+          "isOnline": true,
+          "status": "PAST",
+          "maxTickets": 0
+        }
+      }
+    }
+  }
+}

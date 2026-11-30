@@ -11,7 +11,7 @@ interface Props {
 }
 
 const { event, now, index = 0 } = Astro.props;
-const { title, start, end, mode, venue, meetup, attended } = event.data;
+const { title, start, end, mode, venue, meetup, registered } = event.data;
 const upcoming = isUpcoming(event, now);
 ---
 
@@ -38,10 +38,10 @@ const upcoming = isUpcoming(event, now);
           RSVP
         </Button>
       ) : (
-        attended !== undefined && (
-          <p class="attended tnum">
+        registered !== undefined && (
+          <p class="registered tnum">
             <Icon name="people" size={16} />
-            <span>{attended} attended</span>
+            <span>{registered}+ attendees</span>
           </p>
         )
       )
@@ -116,7 +116,7 @@ const upcoming = isUpcoming(event, now);
   }
 
   .venue,
-  .attended {
+  .registered {
     display: flex;
     align-items: center;
     gap: var(--space-2);
@@ -124,7 +124,7 @@ const upcoming = isUpcoming(event, now);
     color: var(--muted);
   }
 
-  .attended {
+  .registered {
     white-space: nowrap;
   }
 

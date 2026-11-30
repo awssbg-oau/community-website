@@ -4,6 +4,8 @@ import Base from '../layouts/Base.astro';
 import Button from '../components/Button.astro';
 import AwsLogo from '../components/AwsLogo.astro';
 import AboutIntro from "../components/AboutIntro.astro";
+import MeetupStatus from '../components/MeetupStatus.astro';
+import Volunteers from '../components/Volunteers.astro';
 import Guide from '../components/Guide.astro';
 import SbgMark from '../components/SbgMark.astro';
 import Voices from '../components/Voices.astro';
@@ -17,13 +19,14 @@ import ViewAll from '../components/ViewAll.astro';
 import StampBook from '../components/StampBook.astro';
 import ShowcaseItem from '../components/ShowcaseItem.astro';
 import site from '../data/site.json';
+import { getCommunityEvents } from '../lib/community';
 import { splitEvents } from '../lib/events';
 
 const now = new Date();
-const all = await getCollection('events');
+const { snapshot, events: all } = await getCommunityEvents();
 const { upcoming, past } = splitEvents(all, now);
 const next = upcoming[0];
-const seats = past.reduce((sum, event) => sum + (event.data.attended ?? 0), 0);
+const registrations = past.reduce((sum, event) => sum + (event.data.registered ?? 0), 0);
 const team = (await getCollection('team')).sort((a, b) => a.data.order - b.data.order);
 const showcase = (await getCollection('showcase')).sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
 const whatsapp = site.links.whatsapp;
@@ -69,11 +72,11 @@ const [captain, ...leads] = team;
           <Button href="#events" variant="secondary" trailing="arrowRight">See What We've Done</Button>
         </div>
         <p class="facts tnum">
-          <span>{site.stats.members.value} members</span>
+          <span>{snapshot.members} members</span>
           <span aria-hidden="true">·</span>
-          <span>{all.length} events</span>
+          <span>{snapshot.totalEvents} events</span>
           <span aria-hidden="true">·</span>
-          <span>{seats} seats filled</span>
+          <span>{registrations}+ {snapshot.complete ? 'attendees across past events' : 'attendees across recent past events'}</span>
         </p>
       </div>
       <div class="scene">
@@ -96,6 +99,7 @@ const [captain, ...leads] = team;
 
       <section class="block" id="events" aria-labelledby="events-title" data-guide={nextLine}>
         <SectionTitle title="Events" id="events-title" sub="Workshops, calls and hangouts, free for OAU students." />
+        <MeetupStatus snapshot={snapshot} />
         {next && <NextUp event={next} />}
         {
           past.length > 0 && (
@@ -122,6 +126,8 @@ const [captain, ...leads] = team;
           {leads.map((lead, i) => <LeadCard lead={lead} index={i + 1} />)}
         </ul>
       </section>
+
+      <Volunteers />
 
       <section class="block" aria-labelledby="voices-title" data-guide="Don’t take my word for it. Hear from members.">
         <Voices>

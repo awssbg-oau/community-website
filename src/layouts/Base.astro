@@ -3,19 +3,27 @@ import '../styles/global.css';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import site from '../data/site.json';
+import { publicOrigin } from '../lib/site-origin';
+import { canonicalUrl, organizationSchema, serializeSchema } from '../lib/seo.mjs';
 
 interface Props {
   title?: string;
   description?: string;
   noindex?: boolean;
+  structuredData?: Record<string, unknown> | Record<string, unknown>[];
 }
 
 const {
   title,
   description = `${site.name} at ${site.school}. Free AWS workshops, labs and events for OAU students.`,
   noindex = false,
+  structuredData = [],
 } = Astro.props;
-const fullTitle = title ? `${title} · ${site.short}` : `${site.name} · ${site.school}`;
+const fullTitle = title ? `${title} · ${site.short}` : `AWS Student Builder Group OAU · Workshops & Cloud Community`;
+const canonical = canonicalUrl(publicOrigin, Astro.url.pathname);
+const image = publicOrigin ? new URL('/social-preview.png', publicOrigin).href : undefined;
+const blocked = noindex || !publicOrigin;
+const graph = publicOrigin && !blocked ? { '@context': 'https://schema.org', '@graph': [organizationSchema(site, publicOrigin), { '@type': 'WebSite', '@id': `${publicOrigin}/#website`, url: `${publicOrigin}/`, name: site.short, publisher: { '@id': `${publicOrigin}/#organization` } }, { '@type': 'WebPage', '@id': `${canonical}#webpage`, url: canonical, name: fullTitle, description, isPartOf: { '@id': `${publicOrigin}/#website` } }, ...(Array.isArray(structuredData) ? structuredData : [structuredData])] } : undefined;
 ---
 
 <!doctype html>
@@ -29,9 +37,23 @@ const fullTitle = title ? `${title} · ${site.short}` : `${site.name} · ${site.
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:site_name" content={site.short} />
-    <meta name="twitter:card" content="summary" />
+    {canonical && <link rel="canonical" href={canonical} />}
+    {canonical && <meta property="og:url" content={canonical} />}
+    <meta property="og:locale" content="en_NG" />
+    {image && <>
+      <meta property="og:image" content={image} />
+      <meta property="og:image:width" content="1200" />
+      <meta property="og:image:height" content="630" />
+      <meta property="og:image:alt" content="AWS Student Builder Group at Obafemi Awolowo University — Learn. Build. Connect. Grow." />
+      <meta name="twitter:image" content={image} />
+      <meta name="twitter:image:alt" content="AWS Student Builder Group at Obafemi Awolowo University" />
+    </>}
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={fullTitle} />
+    <meta name="twitter:description" content={description} />
     <meta name="twitter:site" content="@awssbgoau" />
-    {noindex && <meta name="robots" content="noindex" />}
+    {blocked ? <meta name="robots" content="noindex, follow" /> : <meta name="robots" content="index, follow, max-image-preview:large" />}
+    {graph && <script type="application/ld+json" is:inline set:html={serializeSchema(graph)} />}
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <script is:inline>
       try {
