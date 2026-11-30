@@ -2,7 +2,7 @@
 
 The community website for the AWS Student Builder Group at Obafemi Awolowo University, Ile-Ife. It shows what the group does, upcoming and past events, the team, member spotlights and how to join.
 
-Built with [Astro](https://astro.build) as a fully static site, so any static host can serve the `dist/` folder as is.
+Built with [Astro](https://astro.build) and its Node standalone adapter. Event pages and community statistics render on requests using cached public Meetup data. A static-only host cannot run this version.
 
 ## Pages
 
@@ -56,7 +56,7 @@ Most updates need no code changes. Add or edit a Markdown file in `src/content/`
 
 ### Events
 
-Add a file to `src/content/events/`. Events that haven't ended when the site is built show as upcoming; the rest show as past events. The site is static, so rebuild after an event ends to move it to past.
+Add a file to `src/content/events/`. Meetup events are discovered automatically. Optional local event files enrich those entries and preserve written recaps. Upcoming and past sections are evaluated on each page request.
 
 ```md
 ---
@@ -95,7 +95,7 @@ Entries marked `sample: true` are placeholders. Replace them with real details a
 
 ### Links and Stats
 
-Group links (Meetup, membership form, LinkedIn, X) and the member count live in `src/data/site.json`.
+Group links (Meetup, membership form, LinkedIn, X) live in `src/data/site.json`. The live member count comes from Meetup; the old manual count remains in the file for historical content compatibility.
 
 ## Design
 
@@ -107,3 +107,20 @@ Colours, type and spacing are tokens in `src/styles/tokens.css`. Change them the
 - [Linktree](https://linktr.ee/awssbgoau)
 - [LinkedIn](https://www.linkedin.com/company/aws-student-builder-group-oau)
 - [X](https://x.com/awssbgoau)
+
+
+## Meetup updates
+
+Run `npm run build`, then `HOST=127.0.0.1 PORT=4321 npm start` for the production Node server. Deploy `dist/` with its installed production dependencies to a Node-capable host; no hosting service is provisioned by this change. `npm run dev` runs locally. `npm test` checks the parser, merging and cache behavior.
+
+The server reads the public group page at most once per ten minutes per process when a visitor requests an event-backed page. New events published on Meetup appear without editing Markdown or rebuilding. No browser requests go directly to Meetup, no credentials are required, and no attendee identities are retained. This uses undocumented website data, so schema changes or blocked responses fall back to the last successful snapshot instead of publishing zero counts.
+
+The snapshot is stored at `.cache/meetup.json`; set `MEETUP_CACHE_PATH` to a writable persistent path for persistence across releases. A bundled aggregate snapshot is the cold-start fallback. Read-only deployments retain updates in memory only. Multiple server processes each have their own cache; no shared distributed cache is configured. Refresh occurs on page requests, not continuously in an already-open tab.
+
+Meetup's public group page exposes a recent event window (currently up to four upcoming and four past events). The site reports the advertised group event count but explicitly labels incomplete listings and links to the full Meetup calendar. It does not invent a complete registration total when the archive is truncated. No private GraphQL endpoint or undocumented pagination API is used.
+
+### Adding or enriching an event
+
+1. Publish the event on the group's Meetup calendar. The next successful refresh discovers it and creates its detail page automatically.
+2. Optional: add a Markdown entry in `src/content/events/` with that exact Meetup URL to add a `kind`, highlight, venue detail, audience note or photos. Existing local URLs and written recaps stay available. Local titles take precedence; Meetup remains authoritative for dates, venue and RSVP numbers.
+3. Public RSVP numbers use the requested attendee wording on the website. They do not establish verified attendance. Existing legacy `attended` values are not used as registration fallbacks.

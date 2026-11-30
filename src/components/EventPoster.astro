@@ -9,7 +9,7 @@ interface Props {
 }
 
 const { event, tone, index = 0 } = Astro.props;
-const { title, kind, start, attended, highlight, mode, venue } = event.data;
+const { title, kind, start, registered, highlight, mode, venue } = event.data;
 const day = new Intl.DateTimeFormat('en-GB', { day: '2-digit', timeZone: 'Africa/Lagos' }).format(start);
 const month = new Intl.DateTimeFormat('en-GB', { month: 'short', timeZone: 'Africa/Lagos' }).format(start).toUpperCase();
 const kindLabel = { kickoff: 'Kickoff', workshop: 'Workshop', talk: 'Talk', lab: 'Lab', hangout: 'Hangout' }[kind];
@@ -24,10 +24,10 @@ const kindLabel = { kickoff: 'Kickoff', workshop: 'Workshop', talk: 'Talk', lab:
   <h3 class="title"><a href={`/events/${event.id}/`}>{title}</a></h3>
   {highlight && <p class="hl">{highlight}</p>}
   {
-    attended !== undefined && (
+    registered !== undefined && (
       <p class="count tnum">
-        <span class="n">{attended}</span>
-        <span>attended</span>
+        <span class="n">{registered}+</span>
+        <span>attendees</span>
       </p>
     )
   }

@@ -1,6 +1,6 @@
 import type { CollectionEntry } from 'astro:content';
 
-export type EventEntry = CollectionEntry<'events'>;
+export type EventEntry = Omit<CollectionEntry<'events'>, 'data'> & { data: CollectionEntry<'events'>['data'] & { registered?: number; capacity?: number | null }; imported?: boolean };
 
 const TZ = 'Africa/Lagos';
 

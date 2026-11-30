@@ -7,7 +7,7 @@ interface Props {
 }
 
 const { event } = Astro.props;
-const { title, start, end, venue, venueDetail, meetup, audience } = event.data;
+const { title, start, end, venue, venueDetail, meetup, audience, registered, capacity } = event.data;
 const day = new Intl.DateTimeFormat('en-GB', { day: '2-digit', timeZone: 'Africa/Lagos' }).format(start);
 const month = new Intl.DateTimeFormat('en-GB', { month: 'short', timeZone: 'Africa/Lagos' }).format(start).toUpperCase();
 ---
@@ -27,6 +27,10 @@ const month = new Intl.DateTimeFormat('en-GB', { month: 'short', timeZone: 'Afri
       <span class="visually-hidden">Starts in</span>
       <span data-countdown-out></span>
     </p>
+    {registered !== undefined && <div class="registrations tnum">
+      <p>{registered}+ attendees{capacity ? ` · ${Math.max(0, capacity - registered)} places remaining` : ''}</p>
+      {capacity && <progress value={Math.min(registered, capacity)} max={capacity} aria-label={`${registered} of ${capacity} places reserved`} />}
+    </div>}
     <div class="actions">
       <Button href={meetup} trailing="external" external>RSVP On Meetup</Button>
     </div>
@@ -34,6 +38,8 @@ const month = new Intl.DateTimeFormat('en-GB', { month: 'short', timeZone: 'Afri
 </article>
 
 <style>
+  .registrations { display: grid; gap: var(--space-2); margin-top: var(--space-3); color: var(--muted); font-size: var(--text-small); }
+  progress { width: min(100%, 320px); height: 10px; accent-color: var(--brand); }
   .next {
     position: relative;
     display: grid;

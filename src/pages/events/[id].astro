@@ -5,26 +5,27 @@ import Button from '../../components/Button.astro';
 import EventRow from '../../components/EventRow.astro';
 import Icon from '../../components/Icon.astro';
 import Tag from '../../components/Tag.astro';
+import { getCommunityEvents } from '../../lib/community';
 import { isUpcoming, longDate, timeRange } from '../../lib/events';
 
-export async function getStaticPaths() {
-  const events = await getCollection('events');
-  return events.map((event) => ({ params: { id: event.id }, props: { event } }));
+const { events } = await getCommunityEvents();
+const event = events.find(entry => entry.id === Astro.params.id);
+if (!event) {
+  return Astro.redirect('/events/');
 }
-
-const { event } = Astro.props;
-const { Content } = await render(event);
+const local = !event.imported ? (await getCollection('events')).find(entry => entry.id === event.id) : undefined;
+const Content = local ? (await render(local)).Content : undefined;
 const now = new Date();
 const upcoming = isUpcoming(event, now);
-const { title, kind, start, end, mode, venue, venueDetail, meetup, attended, audience, photos } = event.data;
+const { title, kind, start, end, mode, venue, venueDetail, meetup, registered, audience, photos } = event.data;
 const kindLabel = { kickoff: 'Kickoff', workshop: 'Workshop', talk: 'Talk', lab: 'Lab', hangout: 'Hangout' }[kind];
-const others = (await getCollection('events'))
+const others = events
   .filter((e) => e.id !== event.id)
   .sort((a, b) => b.data.start.getTime() - a.data.start.getTime())
   .slice(0, 3);
 ---
 
-<Base title={title} description={`${kindLabel} · ${longDate(start)} · AWS Student Builder Group OAU`}>
+<Base title={title} description={`${title}. ${kindLabel} on ${longDate(start)} · ${mode === 'online' ? 'Online' : venue} · AWS Student Builder Group OAU.`}>
   <section class="top theme-header sbg-grid">
     <div class="page inner">
       <a class="back" href="/events/"><Icon name="arrowLeft" size={16} /> All Events</a>
@@ -43,13 +44,13 @@ const others = (await getCollection('events'))
   </section>
 
   <div class="page body">
-    <article class="prose"><Content /></article>
+    <article class="prose">{Content ? <Content /> : <p>See the full event description and registration details on Meetup.</p>}</article>
     {audience && <p class="audience">{audience}</p>}
     {
-      attended !== undefined && !upcoming && (
+      registered !== undefined && !upcoming && (
         <p class="attended tnum">
           <Icon name="people" size={18} />
-          <span>{attended} builders attended this session.</span>
+          <span>{registered}+ attendees for this session.</span>
         </p>
       )
     }
