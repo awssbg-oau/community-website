@@ -1,6 +1,9 @@
 ---
 import { getCollection, render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
+import { publicOrigin } from '../../lib/site-origin';
+import { eventSchema } from '../../lib/seo.mjs';
+import site from '../../data/site.json';
 import Button from '../../components/Button.astro';
 import EventRow from '../../components/EventRow.astro';
 import Icon from '../../components/Icon.astro';
@@ -11,7 +14,8 @@ import { isUpcoming, longDate, timeRange } from '../../lib/events';
 const { events } = await getCommunityEvents();
 const event = events.find(entry => entry.id === Astro.params.id);
 if (!event) {
-  return Astro.redirect('/events/');
+  Astro.response.status = 404;
+  return Astro.rewrite('/404');
 }
 const local = !event.imported ? (await getCollection('events')).find(entry => entry.id === event.id) : undefined;
 const Content = local ? (await render(local)).Content : undefined;
@@ -25,7 +29,7 @@ const others = events
   .slice(0, 3);
 ---
 
-<Base title={title} description={`${title}. ${kindLabel} on ${longDate(start)} · ${mode === 'online' ? 'Online' : venue} · AWS Student Builder Group OAU.`}>
+<Base title={title} description={`${title}. ${kindLabel} on ${longDate(start)} · ${mode === 'online' ? 'Online' : venue} · AWS Student Builder Group OAU.`} structuredData={publicOrigin ? eventSchema(event, publicOrigin, site) : []}>
   <section class="top theme-header sbg-grid">
     <div class="page inner">
       <a class="back" href="/events/"><Icon name="arrowLeft" size={16} /> All Events</a>

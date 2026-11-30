@@ -47,7 +47,7 @@ const others = (await getCollection('showcase'))
   .slice(0, 3);
 ---
 
-<Base title={title} description={summary ?? `${label} by ${by} · AWS Student Builder Group OAU`}>
+<Base title={title} description={summary ?? `${label} by ${by} · AWS Student Builder Group OAU`} noindex={sample}>
   <section class="top theme-header sbg-grid">
     <div class="page inner">
       <a class="back" href="/spotlight/"><Icon name="arrowLeft" size={16} /> All Spotlights</a>

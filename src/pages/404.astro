@@ -1,0 +1,15 @@
+---
+import Base from '../layouts/Base.astro';
+Astro.response.status = 404;
+---
+<Base title="Page not found" description="This page could not be found. Explore AWS Student Builder Group OAU events and community." noindex>
+  <section class="page missing">
+    <h1>Page not found</h1>
+    <p>The page may have moved, or the link may be incorrect.</p>
+    <a href="/">Go to the homepage</a>
+    <a href="/events/">Explore community events</a>
+  </section>
+</Base>
+<style>
+  .missing { display: grid; gap: var(--space-4); padding-block: var(--space-9); }
+</style>

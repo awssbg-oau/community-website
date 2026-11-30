@@ -124,3 +124,9 @@ Meetup's public group page exposes a recent event window (currently up to four u
 1. Publish the event on the group's Meetup calendar. The next successful refresh discovers it and creates its detail page automatically.
 2. Optional: add a Markdown entry in `src/content/events/` with that exact Meetup URL to add a `kind`, highlight, venue detail, audience note or photos. Existing local URLs and written recaps stay available. Local titles take precedence; Meetup remains authoritative for dates, venue and RSVP numbers.
 3. Public RSVP numbers use the requested attendee wording on the website. They do not establish verified attendance. Existing legacy `attended` values are not used as registration fallbacks.
+
+## Search metadata and production origin
+
+Set `PUBLIC_SITE_URL` to the real HTTPS origin at **build time and runtime**, then rebuild and deploy the Node server. It enables canonical URLs, absolute social previews, structured data and `/sitemap.xml`. The local preview intentionally remains noindex until a public origin is configured; `/robots.txt` blocks crawling and the sitemap returns 503 in that state.
+
+See [Search and sharing readiness](docs/seo.md) for implemented metadata, verification and the remaining public-domain, deployment and Search Console steps.
