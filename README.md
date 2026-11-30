@@ -125,6 +125,25 @@ Meetup's public group page exposes a recent event window (currently up to four u
 2. Optional: add a Markdown entry in `src/content/events/` with that exact Meetup URL to add a `kind`, highlight, venue detail, audience note or photos. Existing local URLs and written recaps stay available. Local titles take precedence; Meetup remains authoritative for dates, venue and RSVP numbers.
 3. Public RSVP numbers use the requested attendee wording on the website. They do not establish verified attendance. Existing legacy `attended` values are not used as registration fallbacks.
 
+### Volunteer spotlight
+
+Add one Markdown file per volunteer to `src/content/volunteers/`. Profiles are grouped automatically by `team`: `tech`, `events`, `community` or `design`. Add any number of people per team; the layout wraps into compact rows. Team buttons filter a single compact grid on the homepage. Each selection starts with at most eight profiles and shows a remaining count when needed. Show more expands that selection inline; Show less collapses it, and changing teams resets it. Without JavaScript, the homepage stays capped at eight. Leadership remains in the separate team collection. Regular cards display names and portraits only. Each team has its own patterned photo mat; the image is inset so the design remains visible around opaque photographs. The role and contribution fields remain required in profile data and are displayed only for featured profiles.
+
+```yaml
+---
+name: Full name
+team: events
+role: Event photographer
+contribution: A specific contribution they made to the community.
+photo: /volunteers/photo.jpg
+order: 1
+sample: false
+published: true
+---
+```
+
+Place photos in `public/volunteers/`. `photo` and `linkedin` are optional. `order` sorts people within their team; use `published: false` for drafts. The sixteen included sample profiles are marked `sample: true`. Replace their names, roles, contributions and portraits, then set `sample: false`. Existing profiles without `team` default to `community`. Set `featured: true` to place a person in the compact Featured volunteer row, outside the filtered template grid. The featured entry includes the approved Community Website Designer & Developer role; supply the actual portrait when available.
+
 ## Search metadata and production origin
 
 Set `PUBLIC_SITE_URL` to the real HTTPS origin at **build time and runtime**, then rebuild and deploy the Node server. It enables canonical URLs, absolute social previews, structured data and `/sitemap.xml`. The local preview intentionally remains noindex until a public origin is configured; `/robots.txt` blocks crawling and the sitemap returns 503 in that state.

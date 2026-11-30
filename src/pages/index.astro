@@ -5,6 +5,7 @@ import Button from '../components/Button.astro';
 import AwsLogo from '../components/AwsLogo.astro';
 import AboutIntro from "../components/AboutIntro.astro";
 import MeetupStatus from '../components/MeetupStatus.astro';
+import Volunteers from '../components/Volunteers.astro';
 import Guide from '../components/Guide.astro';
 import SbgMark from '../components/SbgMark.astro';
 import Voices from '../components/Voices.astro';
@@ -125,6 +126,8 @@ const [captain, ...leads] = team;
           {leads.map((lead, i) => <LeadCard lead={lead} index={i + 1} />)}
         </ul>
       </section>
+
+      <Volunteers />
 
       <section class="block" aria-labelledby="voices-title" data-guide="Don’t take my word for it. Hear from members.">
         <Voices>

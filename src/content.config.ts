@@ -36,6 +36,22 @@ const team = defineCollection({
   }),
 });
 
+const volunteers = defineCollection({
+  loader: glob({ pattern: '**/*.md', base: './src/content/volunteers' }),
+  schema: z.object({
+    name: z.string(),
+    role: z.string(),
+    team: z.enum(['tech', 'events', 'community', 'design']).default('community'),
+    contribution: z.string(),
+    order: z.number().int().default(0),
+    photo: z.string().optional(),
+    linkedin: z.string().url().optional(),
+    published: z.boolean().default(true),
+    sample: z.boolean().default(false),
+    featured: z.boolean().default(false),
+  }),
+});
+
 const voices = defineCollection({
   loader: glob({ pattern: '**/*.md', base: './src/content/voices' }),
   schema: z.object({
@@ -62,4 +78,4 @@ const showcase = defineCollection({
   }),
 });
 
-export const collections = { events, team, voices, showcase };
+export const collections = { events, team, volunteers, voices, showcase };
