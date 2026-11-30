@@ -17,6 +17,7 @@ const events = defineCollection({
     highlight: z.string().optional(),
     photos: z.array(z.string()).default([]),
     audience: z.string().optional(),
+    dpTemplate: z.string().optional(),
   }),
 });
 

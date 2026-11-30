@@ -4,6 +4,7 @@ import Base from '../../layouts/Base.astro';
 import { publicOrigin } from '../../lib/site-origin';
 import { eventSchema } from '../../lib/seo.mjs';
 import site from '../../data/site.json';
+import AttendingFlyer from '../../components/AttendingFlyer.astro';
 import Button from '../../components/Button.astro';
 import EventRow from '../../components/EventRow.astro';
 import Icon from '../../components/Icon.astro';
@@ -11,17 +12,21 @@ import Tag from '../../components/Tag.astro';
 import { getCommunityEvents } from '../../lib/community';
 import { isUpcoming, longDate, timeRange } from '../../lib/events';
 
-const { events } = await getCommunityEvents();
-const event = events.find(entry => entry.id === Astro.params.id);
-if (!event) {
-  Astro.response.status = 404;
-  return Astro.rewrite('/404');
+export async function getStaticPaths() {
+  const { events } = await getCommunityEvents();
+  return events.map((event) => ({
+    params: { id: event.id },
+    props: { event, allEvents: events },
+  }));
 }
+
+const { event, allEvents } = Astro.props;
+const events = allEvents ?? (await getCommunityEvents()).events;
 const local = !event.imported ? (await getCollection('events')).find(entry => entry.id === event.id) : undefined;
 const Content = local ? (await render(local)).Content : undefined;
 const now = new Date();
 const upcoming = isUpcoming(event, now);
-const { title, kind, start, end, mode, venue, venueDetail, meetup, registered, audience, photos } = event.data;
+const { title, kind, start, end, mode, venue, venueDetail, meetup, registered, audience, photos, dpTemplate } = event.data;
 const kindLabel = { kickoff: 'Kickoff', workshop: 'Workshop', talk: 'Talk', lab: 'Lab', hangout: 'Hangout' }[kind];
 const others = events
   .filter((e) => e.id !== event.id)
@@ -44,6 +49,11 @@ const others = events
         <Icon name={mode === 'online' ? 'online' : 'location'} size={18} />
         <span>{venue}{venueDetail ? `, ${venueDetail}` : ''}</span>
       </p>
+      <div class="hero-actions">
+        <Button href={meetup} variant={upcoming ? 'primary' : 'secondary'} trailing="external" external>
+          {upcoming ? 'RSVP On Meetup' : 'View On Meetup'}
+        </Button>
+      </div>
     </div>
   </section>
 
@@ -74,6 +84,14 @@ const others = events
       )
     }
   </div>
+
+  {
+    dpTemplate && (
+      <div class="page flyer-wrap">
+        <AttendingFlyer templateSrc={dpTemplate} eventTitle={title} filename={`${event.id}-attending.png`} />
+      </div>
+    )
+  }
 
   {
     others.length > 0 && (
@@ -131,6 +149,22 @@ const others = events
     align-items: center;
     gap: var(--space-2);
     color: var(--muted);
+  }
+
+  .hero-actions {
+    margin-top: var(--space-2);
+  }
+
+  .flyer-wrap {
+    max-width: calc(760px + 2 * var(--gutter));
+    padding-bottom: var(--space-6);
+  }
+
+  .prose :global(ul) {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+    padding-left: 1.5rem;
   }
 
   .body {

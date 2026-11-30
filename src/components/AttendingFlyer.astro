@@ -1,0 +1,622 @@
+---
+import Button from './Button.astro';
+
+interface Props {
+  templateSrc: string;
+  eventTitle: string;
+  filename?: string;
+}
+
+const { templateSrc, eventTitle, filename = 'aws-sbg-oau-attending.png' } = Astro.props;
+---
+
+<section class="flyer-section" aria-labelledby="flyer-title" data-flyer-root data-template={templateSrc} data-filename={filename}>
+  <div class="flyer-head">
+    <p class="eyebrow">SHARE YOUR ATTENDANCE</p>
+    <h2 id="flyer-title">First Meet, Year-End Treat</h2>
+    <p class="sub">Let people know you will be attending in style. Customize the attendance flyer and share with your friends and communities.</p>
+  </div>
+
+  <div class="flyer-stage">
+    <div class="canvas-shell" data-flyer-drop>
+      <canvas
+        width="819"
+        height="1024"
+        data-flyer-canvas
+        aria-label={`Personalized attending flyer preview for ${eventTitle}`}
+      ></canvas>
+
+      <!-- Hidden file input -->
+      <input id="flyer-photo" class="sr-file" type="file" accept="image/*" data-flyer-file />
+
+      <!-- Interactive photo upload / change overlay directly over the Polaroid photo slot -->
+      <button type="button" class="photo-trigger" data-flyer-upload aria-label="Upload your photo">
+        <span class="trigger-badge">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+            <circle cx="12" cy="13" r="4" />
+          </svg>
+          <span>Tap to add photo</span>
+        </span>
+      </button>
+
+      <!-- Compact floating change-photo pill shown once a photo is loaded -->
+      <button type="button" class="change-pill" data-flyer-change hidden aria-label="Change photo">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+          <circle cx="12" cy="13" r="4" />
+        </svg>
+        <span>Change</span>
+      </button>
+
+      <!-- Interactive name input overlaid directly on the Polaroid white bottom strip -->
+      <input
+        type="text"
+        class="name-overlay"
+        maxlength="20"
+        placeholder="Tap to add your name..."
+        aria-label="Your name (optional, max 20 characters)"
+        autocomplete="name"
+        data-flyer-name
+      />
+    </div>
+
+    <div class="toolbar" role="group" aria-label="Flyer actions">
+      <Button variant="secondary" size="sm" class="flyer-btn" data-flyer-reset disabled aria-label="Reset Framing" title="Reset Framing">
+        <span class="btn-inner">
+          <svg class="act-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+            <path d="M3 3v5h5" />
+          </svg>
+          <span class="lbl-full">Reset Framing</span>
+          <span class="lbl-short">Reset</span>
+        </span>
+      </Button>
+
+      <Button variant="primary" size="sm" class="flyer-btn" data-flyer-download disabled aria-label="Download Flyer" title="Download Flyer">
+        <span class="btn-inner">
+          <svg class="act-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="7 10 12 15 17 10" />
+            <line x1="12" y1="15" x2="12" y2="3" />
+          </svg>
+          <span class="lbl-full">Download Flyer</span>
+          <span class="lbl-short">Save</span>
+        </span>
+      </Button>
+
+      <Button variant="secondary" size="sm" class="flyer-btn" data-flyer-copy disabled aria-label="Copy Flyer" title="Copy Flyer">
+        <span class="btn-inner">
+          <svg class="act-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+          </svg>
+          <span class="lbl-full" data-copy-full>Copy Flyer</span>
+          <span class="lbl-short" data-copy-short>Copy</span>
+        </span>
+      </Button>
+    </div>
+
+    <p class="status" role="status" aria-live="polite" data-flyer-status></p>
+  </div>
+</section>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-flyer-root]').forEach((root) => {
+    const canvas = root.querySelector<HTMLCanvasElement>('[data-flyer-canvas]');
+    const ctx = canvas?.getContext('2d');
+    const fileInput = root.querySelector<HTMLInputElement>('[data-flyer-file]');
+    const dropzone = root.querySelector<HTMLElement>('[data-flyer-drop]');
+    const uploadTrigger = root.querySelector<HTMLButtonElement>('[data-flyer-upload]');
+    const changePill = root.querySelector<HTMLButtonElement>('[data-flyer-change]');
+    const nameInput = root.querySelector<HTMLInputElement>('[data-flyer-name]');
+    const resetBtn = root.querySelector<HTMLButtonElement>('[data-flyer-reset]');
+    const downloadBtn = root.querySelector<HTMLButtonElement>('[data-flyer-download]');
+    const copyBtn = root.querySelector<HTMLButtonElement>('[data-flyer-copy]');
+    const copyFull = root.querySelector<HTMLElement>('[data-copy-full]');
+    const copyShort = root.querySelector<HTMLElement>('[data-copy-short]');
+    const statusEl = root.querySelector<HTMLElement>('[data-flyer-status]');
+    if (!canvas || !ctx || !fileInput || !downloadBtn || !resetBtn || !copyBtn) return;
+
+    const templateSrc = root.dataset.template || '';
+    const filename = root.dataset.filename || 'aws-sbg-oau-attending.png';
+
+    // Exact Polaroid photo window & caption bar on the 819x1024 template
+    const BOX = { x: 214, y: 351, w: 390, h: 332 };
+    const CAPTION = { x: 409, y: 716, maxWidth: 360 };
+
+    const templateImg = new Image();
+    templateImg.crossOrigin = 'anonymous';
+
+    let userImg: HTMLImageElement | null = null;
+    let zoom = 1;
+    let offsetX = 0;
+    let offsetY = 0;
+
+    // Multi-touch pinch + single-pointer drag state
+    const pointers = new Map<number, { x: number; y: number }>();
+    let dragStartX = 0;
+    let dragStartY = 0;
+    let startOffsetX = 0;
+    let startOffsetY = 0;
+    let pinchStartDist = 0;
+    let pinchStartZoom = 1;
+
+    const clampZoom = (z: number) => Math.max(1, Math.min(3.5, z));
+
+    const render = (includeName = false) => {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // 1. Fill photo window background
+      ctx.fillStyle = '#f7f7f7';
+      ctx.fillRect(BOX.x, BOX.y, BOX.w, BOX.h);
+
+      // 2. Draw uploaded user photo clipped to the Polaroid window
+      if (userImg) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(BOX.x, BOX.y, BOX.w, BOX.h);
+        ctx.clip();
+
+        const coverScale = Math.max(BOX.w / userImg.width, BOX.h / userImg.height);
+        const scale = coverScale * zoom;
+        const drawW = userImg.width * scale;
+        const drawH = userImg.height * scale;
+
+        const maxDx = Math.max(0, (drawW - BOX.w) / 2);
+        const maxDy = Math.max(0, (drawH - BOX.h) / 2);
+        offsetX = Math.max(-maxDx, Math.min(maxDx, offsetX));
+        offsetY = Math.max(-maxDy, Math.min(maxDy, offsetY));
+
+        const drawX = BOX.x + (BOX.w - drawW) / 2 + offsetX;
+        const drawY = BOX.y + (BOX.h - drawH) / 2 + offsetY;
+        ctx.drawImage(userImg, drawX, drawY, drawW, drawH);
+        ctx.restore();
+      }
+
+      // 3. Overlay transparent-window template (preserves "First Meet, Year-End Treat" sticker on top)
+      if (templateImg.complete && templateImg.naturalWidth > 0) {
+        ctx.drawImage(templateImg, 0, 0, canvas.width, canvas.height);
+      }
+
+      // 4. Draw attendee name onto canvas when exporting (while live editing uses the overlaid input cleanly)
+      if (includeName) {
+        const rawName = (nameInput?.value ?? '').trim();
+        if (rawName) {
+          ctx.save();
+          ctx.fillStyle = '#0f141a';
+          ctx.font = '700 28px "Bricolage Grotesque Variable", "Bricolage Grotesque", system-ui, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(rawName, CAPTION.x, CAPTION.y, CAPTION.maxWidth);
+          ctx.restore();
+        }
+      }
+    };
+
+    const renderForExport = () => {
+      render(true);
+      return canvas;
+    };
+
+    templateImg.addEventListener('load', () => render(false));
+    templateImg.src = templateSrc;
+
+    const openPicker = () => fileInput.click();
+    uploadTrigger?.addEventListener('click', openPicker);
+    changePill?.addEventListener('click', openPicker);
+
+    const setStatus = (msg: string) => {
+      if (!statusEl) return;
+      statusEl.textContent = msg;
+      if (msg) {
+        window.setTimeout(() => {
+          if (statusEl.textContent === msg) statusEl.textContent = '';
+        }, 3000);
+      }
+    };
+
+    const loadFile = (file: File) => {
+      if (!file.type.startsWith('image/')) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          userImg = img;
+          zoom = 1;
+          offsetX = 0;
+          offsetY = 0;
+          if (uploadTrigger) uploadTrigger.hidden = true;
+          if (changePill) changePill.hidden = false;
+          resetBtn.disabled = false;
+          downloadBtn.disabled = false;
+          copyBtn.disabled = false;
+          canvas.classList.add('draggable');
+          render(false);
+        };
+        img.src = String(reader.result);
+      };
+      reader.readAsDataURL(file);
+    };
+
+    fileInput.addEventListener('change', () => {
+      const file = fileInput.files?.[0];
+      if (file) loadFile(file);
+      fileInput.value = '';
+    });
+
+    if (dropzone) {
+      ['dragenter', 'dragover'].forEach((evt) => {
+        dropzone.addEventListener(evt, (e) => {
+          e.preventDefault();
+          dropzone.classList.add('over');
+        });
+      });
+      ['dragleave', 'drop'].forEach((evt) => {
+        dropzone.addEventListener(evt, (e) => {
+          e.preventDefault();
+          dropzone.classList.remove('over');
+        });
+      });
+      dropzone.addEventListener('drop', (e) => {
+        const file = (e as DragEvent).dataTransfer?.files?.[0];
+        if (file) loadFile(file);
+      });
+    }
+
+    resetBtn.addEventListener('click', () => {
+      if (!userImg) return;
+      zoom = 1;
+      offsetX = 0;
+      offsetY = 0;
+      render(false);
+      setStatus('Framing reset.');
+    });
+
+    // Mouse wheel zoom directly on the canvas (desktop)
+    canvas.addEventListener(
+      'wheel',
+      (e) => {
+        if (!userImg) return;
+        e.preventDefault();
+        const factor = e.deltaY < 0 ? 1.08 : 0.92;
+        zoom = clampZoom(zoom * factor);
+        render(false);
+      },
+      { passive: false },
+    );
+
+    // Drag (1 finger / mouse) and Pinch-to-Zoom (2 fingers on mobile)
+    const distance = (a: { x: number; y: number }, b: { x: number; y: number }) =>
+      Math.hypot(a.x - b.x, a.y - b.y);
+
+    canvas.addEventListener('pointerdown', (e) => {
+      if (!userImg) return;
+      canvas.setPointerCapture(e.pointerId);
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+      if (pointers.size === 1) {
+        dragStartX = e.clientX;
+        dragStartY = e.clientY;
+        startOffsetX = offsetX;
+        startOffsetY = offsetY;
+      } else if (pointers.size === 2) {
+        const [p1, p2] = Array.from(pointers.values());
+        pinchStartDist = distance(p1, p2) || 1;
+        pinchStartZoom = zoom;
+      }
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      if (!userImg || !pointers.has(e.pointerId)) return;
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+      if (pointers.size === 1) {
+        const rect = canvas.getBoundingClientRect();
+        const scaleX = canvas.width / rect.width;
+        const scaleY = canvas.height / rect.height;
+        offsetX = startOffsetX + (e.clientX - dragStartX) * scaleX;
+        offsetY = startOffsetY + (e.clientY - dragStartY) * scaleY;
+        render(false);
+      } else if (pointers.size === 2) {
+        const [p1, p2] = Array.from(pointers.values());
+        const dist = distance(p1, p2);
+        zoom = clampZoom(pinchStartZoom * (dist / pinchStartDist));
+        render(false);
+      }
+    });
+
+    const endPointer = (e: PointerEvent) => {
+      pointers.delete(e.pointerId);
+      if (pointers.size === 1) {
+        const [remaining] = Array.from(pointers.values());
+        dragStartX = remaining.x;
+        dragStartY = remaining.y;
+        startOffsetX = offsetX;
+        startOffsetY = offsetY;
+      }
+    };
+    canvas.addEventListener('pointerup', endPointer);
+    canvas.addEventListener('pointercancel', endPointer);
+
+    downloadBtn.addEventListener('click', () => {
+      if (!userImg) return;
+      const exported = renderForExport();
+      const link = document.createElement('a');
+      const slugName = (nameInput?.value ?? '')
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/(^-|-$)/g, '');
+      link.download = slugName ? `attending-${slugName}.png` : filename;
+      link.href = exported.toDataURL('image/png');
+      link.click();
+      render(false);
+      setStatus('Flyer downloaded!');
+    });
+
+    copyBtn.addEventListener('click', async () => {
+      if (!userImg) return;
+      const exported = renderForExport();
+      try {
+        const blob = await new Promise<Blob | null>((resolve) => exported.toBlob(resolve, 'image/png'));
+        render(false);
+        if (!blob || !navigator.clipboard || typeof ClipboardItem === 'undefined') {
+          setStatus('Copy is not supported in this browser — use Download instead.');
+          return;
+        }
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+        if (copyFull) copyFull.textContent = 'Copied!';
+        if (copyShort) copyShort.textContent = 'Copied';
+        setStatus('Flyer copied to clipboard!');
+        window.setTimeout(() => {
+          if (copyFull) copyFull.textContent = 'Copy Flyer';
+          if (copyShort) copyShort.textContent = 'Copy';
+        }, 2000);
+      } catch {
+        render(false);
+        setStatus('Could not copy image — use Download instead.');
+      }
+    });
+  });
+</script>
+
+<style>
+  .flyer-section {
+    display: grid;
+    gap: var(--space-5);
+    padding-top: var(--space-6);
+    border-top: 1px solid var(--border);
+  }
+
+  .flyer-head {
+    display: grid;
+    gap: var(--space-2);
+    max-width: var(--measure);
+  }
+
+  .eyebrow {
+    color: var(--brand);
+    font-size: var(--text-small);
+    font-weight: var(--weight-medium);
+    letter-spacing: 0.04em;
+  }
+
+  .flyer-head h2 {
+    font-size: var(--text-title);
+    font-weight: var(--weight-medium);
+    line-height: 1.15;
+  }
+
+  .sub {
+    color: var(--muted);
+    font-size: var(--text-body);
+    line-height: 1.55;
+  }
+
+  .flyer-stage {
+    display: grid;
+    gap: var(--space-4);
+    width: 100%;
+    max-width: 520px;
+  }
+
+  .canvas-shell {
+    position: relative;
+    width: 100%;
+    border: 2px solid var(--ink);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    background: #141b25;
+  }
+
+  .canvas-shell.over {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+    touch-action: none;
+  }
+
+  canvas.draggable {
+    cursor: grab;
+  }
+
+  canvas.draggable:active {
+    cursor: grabbing;
+  }
+
+  .sr-file {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  /* Positioned exactly over the Polaroid photo slot (214/819, 351/1024, 390/819, 332/1024) */
+  .photo-trigger {
+    position: absolute;
+    left: 26.13%;
+    top: 34.28%;
+    width: 47.62%;
+    height: 32.42%;
+    display: grid;
+    place-items: center;
+    padding: var(--space-3);
+    border: 2px dashed rgb(15 20 26 / 0.35);
+    border-radius: 6px;
+    background: rgb(247 247 247 / 0.72);
+    color: #0f141a;
+    font: inherit;
+    cursor: pointer;
+    transition: background-color 140ms ease, border-color 140ms ease;
+  }
+
+  .photo-trigger:hover {
+    background: rgb(255 242 220 / 0.88);
+    border-color: #ff9900;
+  }
+
+  .photo-trigger[hidden] {
+    display: none;
+  }
+
+  .trigger-badge {
+    display: grid;
+    justify-items: center;
+    gap: 6px;
+    font-size: clamp(0.75rem, 2.4vw, 0.9375rem);
+    font-weight: var(--weight-medium);
+    text-align: center;
+  }
+
+  .change-pill {
+    position: absolute;
+    left: 27.5%;
+    top: 35.6%;
+    z-index: 3;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 10px;
+    border: 1.5px solid #ffffff;
+    border-radius: var(--radius-pill);
+    background: rgb(15 20 26 / 0.78);
+    color: #ffffff;
+    font: inherit;
+    font-size: 0.75rem;
+    font-weight: var(--weight-medium);
+    cursor: pointer;
+    backdrop-filter: blur(4px);
+    transition: background-color 140ms ease;
+  }
+
+  .change-pill:hover {
+    background: #0f141a;
+  }
+
+  .change-pill[hidden] {
+    display: none;
+  }
+
+  /* Positioned directly over the Polaroid bottom white caption strip (214/819, 684/1024, 390/819, 64/1024) */
+  .name-overlay {
+    position: absolute;
+    left: 26.2%;
+    top: 66.8%;
+    width: 47.6%;
+    height: 6.2%;
+    padding: 0 8px;
+    border: 0;
+    border-radius: 2px;
+    background: transparent;
+    color: #0f141a;
+    font-family: var(--font-display);
+    font-size: clamp(0.72rem, 2.6vw, 1.05rem);
+    font-weight: 700;
+    text-align: center;
+    outline: none;
+    transition: background-color 140ms ease;
+  }
+
+  .name-overlay::placeholder {
+    color: rgb(15 20 26 / 0.45);
+    font-weight: 500;
+  }
+
+  .name-overlay:hover,
+  .name-overlay:focus {
+    background: rgb(255 153 0 / 0.14);
+  }
+
+  /* Single-row action toolbar using design-system <Button> */
+  .toolbar {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-2);
+    width: 100%;
+  }
+
+  .toolbar :global(.flyer-btn) {
+    width: 100%;
+    min-height: 44px;
+    padding-inline: var(--space-3);
+  }
+
+  .btn-inner {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+  }
+
+  /* Responsive button labels:
+     Large (> 720px): full text
+     Medium (481px - 720px): icon + short text (Reset, Save, Copy)
+     Mobile (<= 480px): icons only */
+  .act-icon,
+  .lbl-short {
+    display: none;
+  }
+
+  .lbl-full {
+    display: inline;
+  }
+
+  @media (max-width: 720px) {
+    .lbl-full {
+      display: none;
+    }
+
+    .act-icon,
+    .lbl-short {
+      display: inline;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .lbl-short {
+      display: none;
+    }
+
+    .act-icon {
+      display: inline;
+    }
+
+    .toolbar :global(.flyer-btn) {
+      padding-inline: 0;
+    }
+  }
+
+  .status {
+    min-height: 1.25em;
+    color: var(--brand);
+    font-size: var(--text-small);
+    font-weight: var(--weight-medium);
+  }
+</style>
