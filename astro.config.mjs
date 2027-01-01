@@ -7,5 +7,10 @@ export default defineConfig({
   trailingSlash: 'always',
   output: 'server',
   adapter: amplify(),
+  vite: {
+    ssr: {
+      noExternal: ['@hugeicons/core-free-icons'],
+    },
+  },
   devToolbar: { enabled: false },
 });
