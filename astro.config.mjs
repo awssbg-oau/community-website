@@ -1,11 +1,11 @@
 import { defineConfig } from 'astro/config';
-import awsAmplify from 'astro-aws-amplify';
+import amplify from '@aws-amplifygen3/adapter-astro';
 import { siteOrigin } from './src/lib/seo.mjs';
 
 export default defineConfig({
   site: siteOrigin(process.env.PUBLIC_SITE_URL),
   trailingSlash: 'always',
   output: 'server',
-  adapter: awsAmplify(),
+  adapter: amplify(),
   devToolbar: { enabled: false },
 });

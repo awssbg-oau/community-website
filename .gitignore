@@ -1,4 +1,5 @@
 dist/
+.amplify/
 .amplify-hosting/
 .astro/
 .cache/
