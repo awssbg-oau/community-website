@@ -26,10 +26,6 @@
     "@hugeicons/core-free-icons": "^4.4.0",
     "astro": "^7.4.12",
     "aws-jwt-verify": "^5.2.1",
-    "marked": "^18.4.5",
-    "sanitize-html": "^2.19.0"
-  },
-  "devDependencies": {
-    "@types/sanitize-html": "^2.16.2"
+    "marked": "^18.4.5"
   }
 }

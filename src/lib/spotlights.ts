@@ -1,6 +1,5 @@
 import { getCollection } from 'astro:content';
 import { marked } from 'marked';
-import sanitizeHtml from 'sanitize-html';
 import {
   getSpotlightFromDynamo,
   listSpotlightsFromDynamo,
@@ -50,12 +49,11 @@ function fromDynamo(item: SpotlightRecord): UnifiedSpotlight {
 export async function getAllSpotlights(): Promise<UnifiedSpotlight[]> {
   const [dynamoItems, markdownEntries] = await Promise.all([
     isDynamoConfigured() ? listSpotlightsFromDynamo(false).catch(() => []) : Promise.resolve([]),
-    getCollection('showcase'),
+    getCollection('showcase').catch(() => []),
   ]);
 
   const byId = new Map<string, UnifiedSpotlight>();
 
-  // Markdown entries act as baseline / local fallback
   for (const entry of markdownEntries) {
     byId.set(entry.id, {
       id: entry.id,
@@ -76,7 +74,6 @@ export async function getAllSpotlights(): Promise<UnifiedSpotlight[]> {
     });
   }
 
-  // DynamoDB entries take precedence when present
   for (const item of dynamoItems) {
     byId.set(item.id, fromDynamo(item));
   }
@@ -94,7 +91,7 @@ export async function getSpotlightById(id: string): Promise<UnifiedSpotlight | n
     } catch {}
   }
 
-  const markdownEntries = await getCollection('showcase');
+  const markdownEntries = await getCollection('showcase').catch(() => []);
   const entry = markdownEntries.find((e) => e.id === id);
   if (!entry) return null;
 
@@ -117,26 +114,15 @@ export async function getSpotlightById(id: string): Promise<UnifiedSpotlight | n
   };
 }
 
+export function sanitizeMarkdownHtml(html: string): string {
+  return html
+    .replace(/<(script|style|iframe|object|embed|form|meta|base)\b[^>]*>[\s\S]*?<\/\1>/gi, '')
+    .replace(/<(script|style|iframe|object|embed|form|meta|base)\b[^>]*\/?>/gi, '')
+    .replace(/\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+    .replace(/\b(href|src)\s*=\s*(["'])\s*(?:javascript|vbscript|data):[^"']*\2/gi, '$1=$2#$2');
+}
+
 export function renderSpotlightMarkdown(markdown: string): string {
   const rawHtml = marked.parse(markdown || '', { async: false }) as string;
-  return sanitizeHtml(rawHtml, {
-    allowedTags: sanitizeHtml.defaults.allowedTags.concat([
-      'h1',
-      'h2',
-      'h3',
-      'h4',
-      'img',
-      'pre',
-      'code',
-      'blockquote',
-      'hr',
-    ]),
-    allowedAttributes: {
-      ...sanitizeHtml.defaults.allowedAttributes,
-      img: ['src', 'alt', 'title', 'loading'],
-      a: ['href', 'name', 'target', 'rel'],
-      code: ['class'],
-    },
-    allowedSchemes: ['http', 'https', 'mailto'],
-  });
+  return sanitizeMarkdownHtml(rawHtml);
 }

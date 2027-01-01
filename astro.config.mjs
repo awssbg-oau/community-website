@@ -4,7 +4,6 @@ import { siteOrigin } from './src/lib/seo.mjs';
 
 export default defineConfig({
   site: siteOrigin(process.env.PUBLIC_SITE_URL),
-  trailingSlash: 'always',
   output: 'server',
   adapter: amplify(),
   vite: {
