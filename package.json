@@ -15,9 +15,21 @@
   },
   "dependencies": {
     "@astrojs/node": "^11.1.14",
+    "@aws-sdk/client-cognito-identity-provider": "^3.1200.0",
+    "@aws-sdk/client-dynamodb": "^3.1200.0",
+    "@aws-sdk/client-s3": "^3.1200.0",
+    "@aws-sdk/lib-dynamodb": "^3.1200.0",
+    "@aws-sdk/s3-request-presigner": "^3.1200.0",
     "@fontsource-variable/bricolage-grotesque": "^5.3.0",
     "@fontsource-variable/onest": "^5.3.1",
     "@hugeicons/core-free-icons": "^4.4.0",
-    "astro": "^7.4.12"
+    "astro": "^7.4.12",
+    "astro-aws-amplify": "^0.6.0",
+    "aws-jwt-verify": "^5.2.1",
+    "marked": "^18.4.5",
+    "sanitize-html": "^2.19.0"
+  },
+  "devDependencies": {
+    "@types/sanitize-html": "^2.16.2"
   }
 }

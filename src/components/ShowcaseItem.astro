@@ -1,9 +1,9 @@
 ---
 import Icon from './Icon.astro';
-import type { CollectionEntry } from 'astro:content';
+import type { UnifiedSpotlight } from '../lib/spotlights';
 
 interface Props {
-  item: CollectionEntry<'showcase'>;
+  item: UnifiedSpotlight;
   index: number;
   wide?: boolean;
 }

@@ -1,0 +1,225 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >
+  AWS Student Builder Group OAU — 100% AWS-Native Dynamic Stack.
+  Provisions Amazon DynamoDB (content table), Amazon S3 (media uploads bucket),
+  Amazon Cognito (admin authentication), and a least-privilege IAM Compute Role
+  for AWS Amplify Hosting SSR.
+
+Parameters:
+  ProjectName:
+    Type: String
+    Default: awssbg-oau
+    AllowedPattern: '^[a-z0-9-]+$'
+    Description: Lowercase prefix used for naming AWS resources.
+
+  SiteOrigin:
+    Type: String
+    Default: https://awssbgoau.app
+    Description: Production HTTPS origin allowed for S3 browser uploads (CORS).
+
+  InitialAdminEmail:
+    Type: String
+    Default: ''
+    Description: Optional email address to pre-create your first Cognito admin user (leave blank to add later).
+
+Conditions:
+  CreateInitialAdmin: !Not [!Equals [!Ref InitialAdminEmail, '']]
+
+Resources:
+  # ---------------------------------------------------------------------------
+  # 1. Amazon DynamoDB — Single-Table Content Store (Always Free up to 25 GB)
+  # ---------------------------------------------------------------------------
+  ContentTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub '${ProjectName}-content'
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: PK
+          AttributeType: S
+        - AttributeName: SK
+          AttributeType: S
+      KeySchema:
+        - AttributeName: PK
+          KeyType: HASH
+        - AttributeName: SK
+          KeyType: RANGE
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+      Tags:
+        - Key: Project
+          Value: !Ref ProjectName
+
+  # ---------------------------------------------------------------------------
+  # 2. Amazon S3 — Public Media Bucket for Direct Presigned Uploads
+  # ---------------------------------------------------------------------------
+  MediaBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub '${ProjectName}-media-${AWS::AccountId}-${AWS::Region}'
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        IgnorePublicAcls: true
+        BlockPublicPolicy: false
+        RestrictPublicBuckets: false
+      CorsConfiguration:
+        CorsRules:
+          - AllowedHeaders:
+              - '*'
+            AllowedMethods:
+              - GET
+              - PUT
+              - HEAD
+            AllowedOrigins:
+              - !Ref SiteOrigin
+              - !Sub 'https://*.amplifyapp.com'
+              - http://localhost:4321
+              - http://127.0.0.1:4321
+            ExposedHeaders:
+              - ETag
+            MaxAge: 3600
+      Tags:
+        - Key: Project
+          Value: !Ref ProjectName
+
+  MediaBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref MediaBucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: PublicReadUploadedMedia
+            Effect: Allow
+            Principal: '*'
+            Action: s3:GetObject
+            Resource: !Sub '${MediaBucket.Arn}/uploads/*'
+
+  # ---------------------------------------------------------------------------
+  # 3. Amazon Cognito — Admin-Only User Pool (Self-Signup Disabled)
+  # ---------------------------------------------------------------------------
+  AdminUserPool:
+    Type: AWS::Cognito::UserPool
+    Properties:
+      UserPoolName: !Sub '${ProjectName}-admins'
+      AdminCreateUserConfig:
+        AllowAdminCreateUserOnly: true
+      UsernameAttributes:
+        - email
+      AutoVerifiedAttributes:
+        - email
+      Policies:
+        PasswordPolicy:
+          MinimumLength: 10
+          RequireLowercase: true
+          RequireNumbers: true
+          RequireUppercase: true
+          RequireSymbols: false
+      Schema:
+        - Name: email
+          Required: true
+          Mutable: true
+        - Name: name
+          Required: false
+          Mutable: true
+
+  AdminUserPoolClient:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      ClientName: !Sub '${ProjectName}-web-admin'
+      UserPoolId: !Ref AdminUserPool
+      GenerateSecret: false
+      ExplicitAuthFlows:
+        - ALLOW_USER_PASSWORD_AUTH
+        - ALLOW_REFRESH_TOKEN_AUTH
+      PreventUserExistenceErrors: ENABLED
+      AccessTokenValidity: 12
+      IdTokenValidity: 12
+      RefreshTokenValidity: 30
+      TokenValidityUnits:
+        AccessToken: hours
+        IdToken: hours
+        RefreshToken: days
+
+  InitialAdminUser:
+    Type: AWS::Cognito::UserPoolUser
+    Condition: CreateInitialAdmin
+    Properties:
+      UserPoolId: !Ref AdminUserPool
+      Username: !Ref InitialAdminEmail
+      DesiredDeliveryMediums:
+        - EMAIL
+      UserAttributes:
+        - Name: email
+          Value: !Ref InitialAdminEmail
+        - Name: email_verified
+          Value: 'true'
+
+  # ---------------------------------------------------------------------------
+  # 4. Least-Privilege IAM Compute Role for AWS Amplify SSR
+  # ---------------------------------------------------------------------------
+  AmplifyComputeRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub '${ProjectName}-amplify-ssr-role'
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service:
+                - amplify.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: !Sub '${ProjectName}-content-access'
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Sid: DynamoDBContentAccess
+                Effect: Allow
+                Action:
+                  - dynamodb:GetItem
+                  - dynamodb:PutItem
+                  - dynamodb:UpdateItem
+                  - dynamodb:DeleteItem
+                  - dynamodb:Query
+                  - dynamodb:BatchWriteItem
+                Resource:
+                  - !GetAtt ContentTable.Arn
+              - Sid: S3MediaUploadsAccess
+                Effect: Allow
+                Action:
+                  - s3:PutObject
+                  - s3:DeleteObject
+                Resource:
+                  - !Sub '${MediaBucket.Arn}/uploads/*'
+              - Sid: CognitoAuthAccess
+                Effect: Allow
+                Action:
+                  - cognito-idp:InitiateAuth
+                  - cognito-idp:RespondToAuthChallenge
+                Resource:
+                  - !GetAtt AdminUserPool.Arn
+
+Outputs:
+  AwsRegion:
+    Description: Set as AWS_APP_REGION in Amplify environment variables
+    Value: !Ref AWS::Region
+  DynamoDBTableName:
+    Description: Set as DYNAMODB_TABLE in Amplify environment variables
+    Value: !Ref ContentTable
+  S3MediaBucketName:
+    Description: Set as S3_MEDIA_BUCKET in Amplify environment variables
+    Value: !Ref MediaBucket
+  S3PublicBaseUrl:
+    Description: Set as S3_PUBLIC_BASE_URL in Amplify environment variables
+    Value: !Sub 'https://${MediaBucket}.s3.${AWS::Region}.amazonaws.com'
+  CognitoUserPoolId:
+    Description: Set as COGNITO_USER_POOL_ID in Amplify environment variables
+    Value: !Ref AdminUserPool
+  CognitoClientId:
+    Description: Set as COGNITO_CLIENT_ID in Amplify environment variables
+    Value: !Ref AdminUserPoolClient
+  AmplifyComputeRoleArn:
+    Description: Attach this role under Amplify Console -> App settings -> IAM roles -> Compute role
+    Value: !GetAtt AmplifyComputeRole.Arn

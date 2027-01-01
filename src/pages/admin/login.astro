@@ -1,0 +1,218 @@
+---
+import Base from '../../layouts/Base.astro';
+import Button from '../../components/Button.astro';
+import Notice from '../../components/Notice.astro';
+import { getAdminFromCookies } from '../../lib/aws/auth';
+import { isCognitoConfigured } from '../../lib/aws/config';
+
+const admin = await getAdminFromCookies(Astro.cookies);
+if (admin) {
+  return Astro.redirect('/admin/');
+}
+const configured = isCognitoConfigured();
+---
+
+<Base title="Admin Sign In" description="Sign in to manage AWS SBG OAU community content." noindex>
+  <section class="top theme-header sbg-grid">
+    <div class="page inner">
+      <p class="eyebrow">AWS SBG OAU · Admin</p>
+      <h1>Lead Sign In</h1>
+      <p>Sign in with your Amazon Cognito admin account to publish spotlights and upload media.</p>
+    </div>
+  </section>
+
+  <div class="page wrap">
+    {
+      !configured ? (
+        <Notice tone="danger" title="Amazon Cognito is not configured yet.">
+          Deploy <code>infra/aws-stack.yaml</code> and set <code>COGNITO_USER_POOL_ID</code> and{' '}
+          <code>COGNITO_CLIENT_ID</code> in your environment variables. See <code>docs/aws-setup.md</code>.
+        </Notice>
+      ) : (
+        <form class="card" data-login-form>
+          <div class="field">
+            <label for="email">Email</label>
+            <input id="email" name="email" type="email" required autocomplete="email" placeholder="lead@awssbgoau.app" />
+          </div>
+
+          <div class="field" data-password-group>
+            <label for="password">Password</label>
+            <input id="password" name="password" type="password" required autocomplete="current-password" />
+          </div>
+
+          <div class="field" data-new-password-group hidden>
+            <label for="newPassword">Set Your Permanent Password</label>
+            <input
+              id="newPassword"
+              name="newPassword"
+              type="password"
+              minlength="10"
+              autocomplete="new-password"
+              placeholder="At least 10 chars, upper, lower & number"
+            />
+            <p class="hint">First-time login detected. Choose a permanent password to finish signing in.</p>
+          </div>
+
+          <p class="err" role="alert" data-login-error hidden></p>
+
+          <div class="actions">
+            <Button type="submit" data-login-submit>Sign In</Button>
+          </div>
+        </form>
+      )
+    }
+  </div>
+</Base>
+
+<script>
+  const form = document.querySelector<HTMLFormElement>('[data-login-form]');
+  if (form) {
+    const emailInput = form.querySelector<HTMLInputElement>('#email')!;
+    const passwordInput = form.querySelector<HTMLInputElement>('#password')!;
+    const passwordGroup = form.querySelector<HTMLElement>('[data-password-group]')!;
+    const newPasswordInput = form.querySelector<HTMLInputElement>('#newPassword')!;
+    const newPasswordGroup = form.querySelector<HTMLElement>('[data-new-password-group]')!;
+    const errorEl = form.querySelector<HTMLElement>('[data-login-error]')!;
+    const submitBtn = form.querySelector<HTMLButtonElement>('[data-login-submit]')!;
+
+    let challengeSession = '';
+
+    const showError = (msg: string) => {
+      errorEl.textContent = msg;
+      errorEl.hidden = !msg;
+    };
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      showError('');
+      submitBtn.disabled = true;
+
+      try {
+        const payload = challengeSession
+          ? { email: emailInput.value, newPassword: newPasswordInput.value, session: challengeSession }
+          : { email: emailInput.value, password: passwordInput.value };
+
+        const res = await fetch('/api/auth/login/', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+
+        if (!res.ok) {
+          showError(data.error || 'Invalid credentials.');
+          submitBtn.disabled = false;
+          return;
+        }
+
+        if (data.status === 'NEW_PASSWORD_REQUIRED') {
+          challengeSession = data.session;
+          passwordGroup.hidden = true;
+          passwordInput.required = false;
+          newPasswordGroup.hidden = false;
+          newPasswordInput.required = true;
+          newPasswordInput.focus();
+          submitBtn.textContent = 'Save Password & Sign In';
+          submitBtn.disabled = false;
+          return;
+        }
+
+        window.location.href = '/admin/';
+      } catch {
+        showError('Network error while signing in.');
+        submitBtn.disabled = false;
+      }
+    });
+  }
+</script>
+
+<style>
+  .inner {
+    display: grid;
+    gap: var(--space-3);
+    padding-block: var(--space-8);
+  }
+
+  .eyebrow {
+    color: var(--accent);
+    font-family: var(--font-mono);
+    font-size: var(--text-caption);
+    text-transform: uppercase;
+  }
+
+  h1 {
+    font-size: var(--text-display);
+  }
+
+  .inner p:last-child {
+    max-width: 54ch;
+    color: var(--muted);
+  }
+
+  .wrap {
+    max-width: calc(480px + 2 * var(--gutter));
+    padding-top: var(--space-8);
+  }
+
+  .card {
+    display: grid;
+    gap: var(--space-5);
+    padding: var(--space-6);
+    border: 2px solid var(--ink);
+    border-radius: var(--radius-lg);
+    background: var(--raised);
+  }
+
+  .field {
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  .field[hidden] {
+    display: none;
+  }
+
+  label {
+    font-family: var(--font-mono);
+    font-size: var(--text-caption);
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  input {
+    min-height: 46px;
+    padding: 0 var(--space-4);
+    border: 2px solid var(--ink);
+    border-radius: var(--radius-md);
+    background: var(--background);
+    color: var(--ink);
+    font: inherit;
+  }
+
+  input:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .hint {
+    color: var(--muted);
+    font-size: var(--text-small);
+  }
+
+  .err {
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-md);
+    background: var(--danger-soft);
+    color: var(--danger);
+    font-size: var(--text-small);
+    font-weight: var(--weight-medium);
+  }
+
+  .err[hidden] {
+    display: none;
+  }
+
+  .actions :global(.btn) {
+    width: 100%;
+  }
+</style>

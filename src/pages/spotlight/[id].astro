@@ -1,19 +1,18 @@
 ---
-import { getCollection, render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import Button from '../../components/Button.astro';
 import Icon from '../../components/Icon.astro';
 import ShowcaseItem from '../../components/ShowcaseItem.astro';
+import { getAllSpotlights, getSpotlightById, renderSpotlightMarkdown } from '../../lib/spotlights';
 
-export const prerender = true;
-
-export async function getStaticPaths() {
-  const items = await getCollection('showcase');
-  return items.map((item) => ({ params: { id: item.id }, props: { item } }));
+const id = Astro.params.id ?? '';
+const item = await getSpotlightById(id);
+if (!item) {
+  Astro.response.status = 404;
+  return Astro.rewrite('/404/');
 }
 
-const { item } = Astro.props;
-const { Content } = await render(item);
+const bodyHtml = renderSpotlightMarkdown(item.body);
 const { title, kind, by, date, summary, stack, link, linkLabel, photo, sample } = item.data;
 const label = {
   build: 'Build',
@@ -41,9 +40,8 @@ const defaultLinkLabel = {
 const when = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Lagos' }).format(date);
 const words = (item.body ?? '').trim().split(/\s+/).filter(Boolean).length;
 const readMins = kind === 'article' ? Math.max(1, Math.round(words / 200)) : null;
-const others = (await getCollection('showcase'))
+const others = (await getAllSpotlights())
   .filter((o) => o.id !== item.id)
-  .sort((a, b) => b.data.date.getTime() - a.data.date.getTime())
   .slice(0, 3);
 ---
 
@@ -67,7 +65,7 @@ const others = (await getCollection('showcase'))
 
   <div class="page body">
     {photo && <img class="photo" src={photo} alt={title} />}
-    <article class="prose"><Content /></article>
+    <article class="prose" set:html={bodyHtml} />
     {
       link && (
         <Button href={link} trailing="external" external>

@@ -1,0 +1,647 @@
+---
+import Base from '../../layouts/Base.astro';
+import Button from '../../components/Button.astro';
+import Notice from '../../components/Notice.astro';
+import { getAdminFromCookies } from '../../lib/aws/auth';
+import { isDynamoConfigured, isS3Configured } from '../../lib/aws/config';
+import { listSpotlightsFromDynamo } from '../../lib/aws/dynamo';
+
+const admin = await getAdminFromCookies(Astro.cookies);
+if (!admin) {
+  return Astro.redirect('/admin/login/');
+}
+
+const dynamoReady = isDynamoConfigured();
+const s3Ready = isS3Configured();
+const items = dynamoReady ? await listSpotlightsFromDynamo(true).catch(() => []) : [];
+const today = new Date().toISOString().slice(0, 10);
+---
+
+<Base title="Spotlights Manager · Admin" description="Manage AWS SBG OAU spotlights stored in DynamoDB and S3." noindex>
+  <section class="top theme-header sbg-grid">
+    <div class="page top-inner">
+      <div>
+        <p class="eyebrow">AWS-Native CMS · DynamoDB + S3 + Cognito</p>
+        <h1>Spotlights Manager</h1>
+        <p class="sub">Signed in as <strong>{admin.email}</strong>. Publish builds, wins, moments, announcements, and articles live without redeploying.</p>
+      </div>
+      <div class="top-actions">
+        <Button href="/spotlight/" variant="inverse" size="sm" trailing="external" external>View Live Spotlights</Button>
+        <Button variant="secondary" size="sm" class="logout-btn" data-logout-btn>Sign Out</Button>
+      </div>
+    </div>
+  </section>
+
+  <div class="page content">
+    {
+      !dynamoReady && (
+        <Notice tone="danger" title="DYNAMODB_TABLE is not configured.">
+          Set <code>DYNAMODB_TABLE</code> in your environment variables after deploying <code>infra/aws-stack.yaml</code>.
+        </Notice>
+      )
+    }
+
+    <div class="admin-grid">
+      <section class="editor-panel" aria-labelledby="editor-heading">
+        <div class="panel-head">
+          <h2 id="editor-heading" data-editor-title>New Spotlight</h2>
+          <button type="button" class="link-btn" data-reset-form hidden>Cancel editing</button>
+        </div>
+
+        <form class="form" data-spotlight-form>
+          <input type="hidden" name="id" data-field-id />
+
+          <div class="row-2">
+            <div class="field">
+              <label for="sp-kind">Kind</label>
+              <select id="sp-kind" name="kind" required>
+                <option value="article">Article (Deep Dive)</option>
+                <option value="announcement">Announcement</option>
+                <option value="build">Build (Project)</option>
+                <option value="win">Win (Cert / Milestone)</option>
+                <option value="moment">Moment (Recap)</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="sp-date">Date</label>
+              <input id="sp-date" name="date" type="date" value={today} required />
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="sp-title">Title</label>
+            <input id="sp-title" name="title" type="text" required maxlength="140" placeholder="e.g. How We Built Our Community Site 100% on AWS" />
+          </div>
+
+          <div class="row-2">
+            <div class="field">
+              <label for="sp-by">Author / By</label>
+              <input id="sp-by" name="by" type="text" required maxlength="80" placeholder="e.g. AWS SBG OAU" />
+            </div>
+
+            <div class="field">
+              <label for="sp-stack">Tags / AWS Stack <span class="opt">(comma-separated)</span></label>
+              <input id="sp-stack" name="stack" type="text" placeholder="Amplify, DynamoDB, S3, Cognito" />
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="sp-summary">Summary <span class="opt">(shown on card &amp; SEO)</span></label>
+            <textarea id="sp-summary" name="summary" rows="2" maxlength="320" placeholder="1–2 sentence teaser explaining what readers will learn..."></textarea>
+          </div>
+
+          <div class="row-2">
+            <div class="field">
+              <label for="sp-link">External Link <span class="opt">(optional)</span></label>
+              <input id="sp-link" name="link" type="url" placeholder="https://github.com/awssbg-oau/..." />
+            </div>
+
+            <div class="field">
+              <label for="sp-link-label">Link Button Label <span class="opt">(optional)</span></label>
+              <input id="sp-link-label" name="linkLabel" type="text" maxlength="48" placeholder="e.g. View Repo / Apply Now" />
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="sp-photo">Cover Image <span class="opt">(upload to S3 or paste URL)</span></label>
+            <div class="upload-row">
+              <input id="sp-photo" name="photo" type="text" placeholder="https://...s3.amazonaws.com/uploads/..." data-photo-url />
+              {
+                s3Ready && (
+                  <label class="upload-btn">
+                    <input type="file" accept="image/*" data-s3-file hidden />
+                    <span data-upload-label>Upload to S3</span>
+                  </label>
+                )
+              }
+            </div>
+            <img class="photo-preview" alt="Cover preview" data-photo-preview hidden />
+          </div>
+
+          <div class="field">
+            <label for="sp-body">Body <span class="opt">(Markdown supported: ## headings, lists, `code`, &gt; quotes)</span></label>
+            <textarea
+              id="sp-body"
+              name="body"
+              rows="12"
+              required
+              placeholder="## Why We Built This&#10;&#10;Write the full story, architecture walkthrough, or announcement details here..."
+            ></textarea>
+          </div>
+
+          <label class="check-row">
+            <input type="checkbox" name="published" checked data-field-published />
+            <span>Published (visible immediately on the live site)</span>
+          </label>
+
+          <p class="status-msg" role="status" aria-live="polite" data-form-status hidden></p>
+
+          <div class="form-actions">
+            <Button type="submit" data-save-btn>Publish Spotlight</Button>
+          </div>
+        </form>
+      </section>
+
+      <aside class="list-panel" aria-labelledby="list-heading">
+        <div class="panel-head">
+          <h2 id="list-heading">DynamoDB Spotlights (<span data-count>{items.length}</span>)</h2>
+        </div>
+
+        <ul class="item-list" data-item-list>
+          {
+            items.length === 0 ? (
+              <li class="empty">No DynamoDB spotlights yet. Publish your first one on the left or run <code>node scripts/seed-dynamo.mjs</code>.</li>
+            ) : (
+              items.map((item) => (
+                <li class="list-card" data-item-id={item.id}>
+                  <div class="card-top">
+                    <span class="kind-pill">{item.kind}</span>
+                    {!item.published && <span class="draft-pill">Draft</span>}
+                    <span class="date">{item.date}</span>
+                  </div>
+                  <h3>{item.title}</h3>
+                  <p class="by">{item.by}</p>
+                  <div class="card-actions">
+                    <a href={`/spotlight/${item.id}/`} target="_blank" rel="noopener noreferrer">View</a>
+                    <button type="button" data-edit-item={JSON.stringify(item)}>Edit</button>
+                    <button type="button" class="del" data-delete-id={item.id}>Delete</button>
+                  </div>
+                </li>
+              ))
+            )
+          }
+        </ul>
+      </aside>
+    </div>
+  </div>
+</Base>
+
+<script>
+  const logoutBtn = document.querySelector<HTMLButtonElement>('[data-logout-btn]');
+  logoutBtn?.addEventListener('click', async () => {
+    await fetch('/api/auth/logout/', { method: 'POST' });
+    window.location.href = '/admin/login/';
+  });
+
+  const form = document.querySelector<HTMLFormElement>('[data-spotlight-form]');
+  if (form) {
+    const idField = form.querySelector<HTMLInputElement>('[data-field-id]')!;
+    const editorTitle = document.querySelector<HTMLElement>('[data-editor-title]')!;
+    const resetBtn = document.querySelector<HTMLButtonElement>('[data-reset-form]')!;
+    const saveBtn = form.querySelector<HTMLButtonElement>('[data-save-btn]')!;
+    const statusEl = form.querySelector<HTMLElement>('[data-form-status]')!;
+    const photoUrlInput = form.querySelector<HTMLInputElement>('[data-photo-url]')!;
+    const photoPreview = form.querySelector<HTMLImageElement>('[data-photo-preview]')!;
+    const s3FileInput = form.querySelector<HTMLInputElement>('[data-s3-file]');
+    const uploadLabel = form.querySelector<HTMLElement>('[data-upload-label]');
+    const publishedCheckbox = form.querySelector<HTMLInputElement>('[data-field-published]')!;
+
+    const setStatus = (msg: string, isError = false) => {
+      statusEl.textContent = msg;
+      statusEl.dataset.error = isError ? 'true' : 'false';
+      statusEl.hidden = !msg;
+    };
+
+    const syncPreview = () => {
+      const url = photoUrlInput.value.trim();
+      if (url) {
+        photoPreview.src = url;
+        photoPreview.hidden = false;
+      } else {
+        photoPreview.hidden = true;
+      }
+    };
+
+    photoUrlInput.addEventListener('input', syncPreview);
+
+    // Direct browser-to-S3 presigned upload
+    s3FileInput?.addEventListener('change', async () => {
+      const file = s3FileInput.files?.[0];
+      if (!file) return;
+      if (uploadLabel) uploadLabel.textContent = 'Uploading...';
+      setStatus('');
+
+      try {
+        const res = await fetch('/api/admin/upload-url/', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            folder: 'spotlights',
+            contentType: file.type,
+            sizeBytes: file.size,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Could not request upload URL.');
+
+        const putRes = await fetch(data.uploadUrl, {
+          method: 'PUT',
+          headers: { 'Content-Type': file.type },
+          body: file,
+        });
+        if (!putRes.ok) throw new Error('S3 upload failed. Check bucket CORS settings.');
+
+        photoUrlInput.value = data.publicUrl;
+        syncPreview();
+        setStatus('Image uploaded to Amazon S3!');
+      } catch (err) {
+        setStatus(err instanceof Error ? err.message : 'Upload failed.', true);
+      } finally {
+        if (uploadLabel) uploadLabel.textContent = 'Upload to S3';
+        s3FileInput.value = '';
+      }
+    });
+
+    const resetEditor = () => {
+      form.reset();
+      idField.value = '';
+      publishedCheckbox.checked = true;
+      editorTitle.textContent = 'New Spotlight';
+      saveBtn.textContent = 'Publish Spotlight';
+      resetBtn.hidden = true;
+      syncPreview();
+      setStatus('');
+    };
+
+    resetBtn.addEventListener('click', resetEditor);
+
+    // Populate form when clicking Edit on an existing item
+    document.querySelectorAll<HTMLButtonElement>('[data-edit-item]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const item = JSON.parse(btn.dataset.editItem || '{}');
+        idField.value = item.id || '';
+        (form.elements.namedItem('kind') as HTMLSelectElement).value = item.kind || 'article';
+        (form.elements.namedItem('date') as HTMLInputElement).value = item.date || '';
+        (form.elements.namedItem('title') as HTMLInputElement).value = item.title || '';
+        (form.elements.namedItem('by') as HTMLInputElement).value = item.by || '';
+        (form.elements.namedItem('stack') as HTMLInputElement).value = (item.stack || []).join(', ');
+        (form.elements.namedItem('summary') as HTMLTextAreaElement).value = item.summary || '';
+        (form.elements.namedItem('link') as HTMLInputElement).value = item.link || '';
+        (form.elements.namedItem('linkLabel') as HTMLInputElement).value = item.linkLabel || '';
+        photoUrlInput.value = item.photo || '';
+        (form.elements.namedItem('body') as HTMLTextAreaElement).value = item.body || '';
+        publishedCheckbox.checked = item.published !== false;
+        syncPreview();
+
+        editorTitle.textContent = `Editing: ${item.title}`;
+        saveBtn.textContent = 'Save Changes';
+        resetBtn.hidden = false;
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+    });
+
+    // Delete item
+    document.querySelectorAll<HTMLButtonElement>('[data-delete-id]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const id = btn.dataset.deleteId;
+        if (!id || !window.confirm(`Delete spotlight "${id}" from DynamoDB?`)) return;
+        const res = await fetch(`/api/admin/spotlights/${encodeURIComponent(id)}/`, { method: 'DELETE' });
+        if (res.ok) {
+          window.location.reload();
+        } else {
+          const data = await res.json().catch(() => ({}));
+          alert(data.error || 'Could not delete spotlight.');
+        }
+      });
+    });
+
+    // Create / Update spotlight
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      setStatus('');
+      saveBtn.disabled = true;
+
+      const fd = new FormData(form);
+      const stackRaw = String(fd.get('stack') ?? '');
+      const stack = stackRaw
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean);
+
+      const payload = {
+        id: String(fd.get('id') ?? '').trim() || undefined,
+        kind: String(fd.get('kind') ?? 'article'),
+        date: String(fd.get('date') ?? ''),
+        title: String(fd.get('title') ?? ''),
+        by: String(fd.get('by') ?? ''),
+        summary: String(fd.get('summary') ?? ''),
+        stack,
+        link: String(fd.get('link') ?? ''),
+        linkLabel: String(fd.get('linkLabel') ?? ''),
+        photo: String(fd.get('photo') ?? ''),
+        body: String(fd.get('body') ?? ''),
+        published: publishedCheckbox.checked,
+      };
+
+      try {
+        const res = await fetch('/api/admin/spotlights/', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          setStatus(data.error || 'Failed to save spotlight.', true);
+          saveBtn.disabled = false;
+          return;
+        }
+        window.location.reload();
+      } catch {
+        setStatus('Network error while saving spotlight.', true);
+        saveBtn.disabled = false;
+      }
+    });
+  }
+</script>
+
+<style>
+  .top-inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--space-5);
+    padding-block: var(--space-8);
+  }
+
+  .eyebrow {
+    color: var(--accent);
+    font-family: var(--font-mono);
+    font-size: var(--text-caption);
+    text-transform: uppercase;
+    margin-bottom: var(--space-2);
+  }
+
+  h1 {
+    font-size: var(--text-display);
+  }
+
+  .sub {
+    max-width: 58ch;
+    color: var(--muted);
+    margin-top: var(--space-2);
+  }
+
+  .top-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+  }
+
+  .content {
+    display: grid;
+    gap: var(--space-6);
+    padding-top: var(--space-7);
+  }
+
+  .admin-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.85fr);
+    gap: var(--space-7);
+    align-items: start;
+  }
+
+  .editor-panel,
+  .list-panel {
+    display: grid;
+    gap: var(--space-5);
+  }
+
+  .panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding-bottom: var(--space-3);
+    border-bottom: 2px solid var(--ink);
+  }
+
+  .panel-head h2 {
+    font-size: var(--text-heading);
+  }
+
+  .link-btn {
+    border: 0;
+    padding: 0;
+    background: none;
+    color: var(--brand);
+    font: inherit;
+    font-size: var(--text-small);
+    text-decoration: underline;
+    cursor: pointer;
+  }
+
+  .link-btn[hidden] {
+    display: none;
+  }
+
+  .form {
+    display: grid;
+    gap: var(--space-4);
+  }
+
+  .row-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-4);
+  }
+
+  .field {
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  label {
+    font-family: var(--font-mono);
+    font-size: var(--text-caption);
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .opt {
+    text-transform: none;
+    color: var(--subtle);
+  }
+
+  input[type='text'],
+  input[type='url'],
+  input[type='date'],
+  select,
+  textarea {
+    width: 100%;
+    padding: var(--space-3) var(--space-4);
+    border: 2px solid var(--ink);
+    border-radius: var(--radius-md);
+    background: var(--raised);
+    color: var(--ink);
+    font: inherit;
+  }
+
+  textarea {
+    resize: vertical;
+    line-height: 1.55;
+  }
+
+  .upload-row {
+    display: flex;
+    gap: var(--space-2);
+  }
+
+  .upload-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 var(--space-4);
+    border: 2px solid var(--ink);
+    border-radius: var(--radius-md);
+    background: var(--surface);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: var(--text-small);
+    font-weight: var(--weight-medium);
+    text-transform: none;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .upload-btn:hover {
+    background: var(--accent-soft);
+  }
+
+  .photo-preview {
+    max-height: 220px;
+    border: 2px solid var(--ink);
+    border-radius: var(--radius-md);
+    object-fit: cover;
+  }
+
+  .photo-preview[hidden] {
+    display: none;
+  }
+
+  .check-row {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-family: var(--font-sans);
+    font-size: var(--text-small);
+    text-transform: none;
+    color: var(--ink);
+    cursor: pointer;
+  }
+
+  .status-msg {
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-md);
+    background: var(--success-soft);
+    color: var(--success);
+    font-size: var(--text-small);
+    font-weight: var(--weight-medium);
+  }
+
+  .status-msg[data-error='true'] {
+    background: var(--danger-soft);
+    color: var(--danger);
+  }
+
+  .status-msg[hidden] {
+    display: none;
+  }
+
+  .item-list {
+    display: grid;
+    gap: var(--space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .empty {
+    padding: var(--space-5);
+    border: 1.5px dashed var(--border-strong);
+    border-radius: var(--radius-md);
+    color: var(--muted);
+    font-size: var(--text-small);
+  }
+
+  .list-card {
+    display: grid;
+    gap: var(--space-2);
+    padding: var(--space-4);
+    border: 1.5px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    background: var(--raised);
+  }
+
+  .card-top {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: var(--text-caption);
+  }
+
+  .kind-pill {
+    padding: 2px 8px;
+    border-radius: var(--radius-pill);
+    background: var(--accent-soft);
+    color: var(--brand);
+    font-weight: var(--weight-medium);
+    text-transform: capitalize;
+  }
+
+  .draft-pill {
+    padding: 2px 8px;
+    border-radius: var(--radius-pill);
+    background: var(--surface);
+    color: var(--muted);
+  }
+
+  .date {
+    margin-left: auto;
+    color: var(--subtle);
+  }
+
+  .list-card h3 {
+    font-size: 1.0625rem;
+    line-height: 1.25;
+  }
+
+  .by {
+    color: var(--muted);
+    font-size: var(--text-small);
+  }
+
+  .card-actions {
+    display: flex;
+    gap: var(--space-4);
+    margin-top: var(--space-1);
+    font-size: var(--text-small);
+  }
+
+  .card-actions a,
+  .card-actions button {
+    border: 0;
+    padding: 0;
+    background: none;
+    color: var(--brand);
+    font: inherit;
+    font-weight: var(--weight-medium);
+    text-decoration: underline;
+    cursor: pointer;
+  }
+
+  .card-actions .del {
+    color: var(--danger);
+  }
+
+  @media (max-width: 900px) {
+    .admin-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .row-2 {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

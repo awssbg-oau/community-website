@@ -1,9 +1,9 @@
 ---
-import { getCollection } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import ShowcaseItem from '../../components/ShowcaseItem.astro';
+import { getAllSpotlights } from '../../lib/spotlights';
 
-const items = (await getCollection('showcase')).sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
+const items = await getAllSpotlights();
 ---
 
 <Base title="Spotlight" description="Builds, wins and moments from AWS Student Builder Group OAU members.">

@@ -21,6 +21,7 @@ import ShowcaseItem from '../components/ShowcaseItem.astro';
 import site from '../data/site.json';
 import { getCommunityEvents } from '../lib/community';
 import { splitEvents } from '../lib/events';
+import { getAllSpotlights } from '../lib/spotlights';
 
 const now = new Date();
 const { snapshot, events: all } = await getCommunityEvents();
@@ -28,7 +29,7 @@ const { upcoming, past } = splitEvents(all, now);
 const next = upcoming[0];
 const registrations = past.reduce((sum, event) => sum + (event.data.registered ?? 0), 0);
 const team = (await getCollection('team')).sort((a, b) => a.data.order - b.data.order);
-const showcase = (await getCollection('showcase')).sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
+const showcase = await getAllSpotlights();
 const whatsapp = site.links.whatsapp;
 const words = site.headline.split(' ');
 const tones = ['orange', 'ink', 'cream'] as const;

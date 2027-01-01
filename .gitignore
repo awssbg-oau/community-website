@@ -1,5 +1,7 @@
 dist/
+.amplify-hosting/
 .astro/
+.cache/
 
 node_modules/
 
